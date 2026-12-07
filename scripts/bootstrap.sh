@@ -42,7 +42,6 @@ brew install corkscrew
 brew install tree
 brew install tree-sitter
 brew install neovim
-brew install tmux
 brew install fzf
 brew install oven-sh/bun/bun
 brew install uv
