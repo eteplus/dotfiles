@@ -16,6 +16,7 @@ export PATH="/opt/homebrew/bin:$PATH"
 export PATH="/opt/homebrew/sbin:$PATH"
 export PATH="/opt/homebrew/opt/ruby/bin:$PATH"
 export PATH="$HOME/.local/bin:$PATH"
+export PATH="$HOME/.cargo/bin:$PATH"
 export LDFLAGS="-L/opt/homebrew/opt/ruby/lib"
 export CPPFLAGS="-I/opt/homebrew/opt/ruby/include"
 export CONFIG_DIR=$HOME/Workspace/Github/Personal/dotfiles/config
@@ -54,6 +55,11 @@ export OLLAMA_HOST=0.0.0.0
 # bun completions
 [[ -s "$HOME/.bun/_bun" ]] && source "$HOME/.bun/_bun"
 
+# rex
+if [ -n "$REX_BIN_DIR" ]; then
+  export PATH="$REX_BIN_DIR:$PATH"
+fi
+
 unset ZSH_AUTOSUGGEST_USE_ASYNC
 
 # uv: python package manager
@@ -79,3 +85,7 @@ esac
 
 # Vite+ bin (https://viteplus.dev)
 [[ -f "$HOME/.vite-plus/env" ]] && . "$HOME/.vite-plus/env"
+
+
+# Added by Antigravity CLI installer
+export PATH="/Users/elvenzhang/.local/bin:$PATH"
