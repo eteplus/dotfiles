@@ -8,7 +8,6 @@ INFO "🤔 Checking for, or Installing Oh My Zsh"
 if [ ! -d "$ZSH_DIR" ]; then
   INFO "🍞 Installing Oh My Zsh..."
   RUNZSH=no sh -c "$(curl -fsSL https://raw.github.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
-  eval "$(source $HOME/.zshrc)"
 else
   INFO "✅ Oh My Zsh is already installed"
 fi
@@ -27,12 +26,12 @@ function INSTALL() {
   fi
 
   INFO "🍞 Installing $type $repo"
-  git clone --depth=1 "$repo" "$path" > /dev/null 2>&1
-
-  if [ $? -ne 0 ]; then
-    WARN "⚠️ Failed to install $type $name"
-  else
+  # Under `set -e` a failing bare `git clone` would abort the script before
+  # the check; inside the `if` condition it is exempt, so the WARN survives.
+  if git clone --depth=1 "$repo" "$path" > /dev/null 2>&1; then
     INFO "✅ Successfully installed $type $name"
+  else
+    WARN "⚠️ Failed to install $type $name"
   fi
 }
 

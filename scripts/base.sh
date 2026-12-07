@@ -1,25 +1,25 @@
 #!/bin/zsh
 
-DATE=$(date '+%Y-%m-%d %H:%M:%S')
-
+# Compute the timestamp per call: a script-level DATE freezes at source time,
+# so every line of a long bootstrap would carry the same wrong time.
 function LOG() {
-  echo -e "[$DATE] $1"
+  echo -e "[$(date '+%Y-%m-%d %H:%M:%S')] $1"
 }
 
 function INFO() {
-  echo -e "\033[32m[$DATE] INFO: $1\033[0m"
+  echo -e "\033[32m[$(date '+%Y-%m-%d %H:%M:%S')] INFO: $1\033[0m"
 }
 
 export INFO
 
 function WARN() {
-  echo -e "\033[33m[$DATE] WARN: $1\033[0m" >&2
+  echo -e "\033[33m[$(date '+%Y-%m-%d %H:%M:%S')] WARN: $1\033[0m" >&2
 }
 
 export WARN
 
 function ERROR() {
-  echo -e "\033[31m[$DATE] ERROR: $1\033[0m" >&2
+  echo -e "\033[31m[$(date '+%Y-%m-%d %H:%M:%S')] ERROR: $1\033[0m" >&2
 }
 
 export ERROR
