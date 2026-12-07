@@ -23,34 +23,39 @@ export CONFIG_DIR=$HOME/Workspace/Github/Personal/dotfiles/config
 
 [[ -d $ZSH_CACHE_DIR ]] || mkdir -p $ZSH_CACHE_DIR
 
-autoload -Uz compinit
+# Skip compaudit permission scans and startup update checks (run `omz update` manually)
+export ZSH_DISABLE_COMPFIX=true
+zstyle ':omz:update' mode disabled
 
-if [[ -n $ZSH_COMPDUMP(#qN.mh+24) ]]; then
-  compinit -d $ZSH_COMPDUMP
-else
-  compinit -C -d $ZSH_COMPDUMP
+# Lazy-load uv completions via fpath instead of sourcing on every shell start.
+# After upgrading uv, regenerate with:
+#   uv generate-shell-completion zsh > ~/.cache/zsh/completions/_uv
+UV_COMP_DIR="$ZSH_CACHE_DIR/completions"
+[[ -d "$UV_COMP_DIR" ]] || mkdir -p "$UV_COMP_DIR"
+if [[ ! -f "$UV_COMP_DIR/_uv" ]] && (( $+commands[uv] )); then
+  uv generate-shell-completion zsh > "$UV_COMP_DIR/_uv" 2>/dev/null
 fi
-
-# zsh-completion
-fpath+="$ZSH_CUSTOM/plugins/zsh-completions/src"
+fpath=("$UV_COMP_DIR" "$ZSH_CUSTOM/plugins/zsh-completions/src" $fpath)
 
 plugins=(
   git
-  autojump
   macos
-  zsh-syntax-highlighting
   zsh-autosuggestions
+  zsh-syntax-highlighting
 )
 
 source "$ZSH/oh-my-zsh.sh"
 
-# ollama
+# Direct autojump load (avoids OMZ plugin path-probing loop)
+[[ -f /opt/homebrew/share/autojump/autojump.zsh ]] && source /opt/homebrew/share/autojump/autojump.zsh
+
+# Ollama
 export OLLAMA_NUM_PARALLEL=2
 export OLLAMA_MAX_LOADED_MODELS=2
 export OLLAMA_ORIGINS=moz-extension://*,chrome-extension://*,safari-web-extension://*
 export OLLAMA_HOST=0.0.0.0
 
-# rex
+# Rex
 if [ -n "$REX_BIN_DIR" ]; then
   export PATH="$REX_BIN_DIR:$PATH"
 fi
@@ -59,15 +64,6 @@ fi
 # the plugin sets it by default. Keep it unset: async completion uses zsh/zpty,
 # which historically garbles multiline/pasted buffers in some terminals.
 unset ZSH_AUTOSUGGEST_USE_ASYNC
-
-# uv completions are expensive to regenerate on every shell start, so they are
-# cached to a file. After upgrading uv, regenerate with:
-#   uv generate-shell-completion zsh > ~/.cache/zsh/uv-completion.zsh
-UV_COMPLETION="$ZSH_CACHE_DIR/uv-completion.zsh"
-if [[ ! -f "$UV_COMPLETION" ]] && (( $+commands[uv] )); then
-  uv generate-shell-completion zsh > "$UV_COMPLETION" 2>/dev/null
-fi
-[[ -s "$UV_COMPLETION" ]] && source "$UV_COMPLETION"
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
