@@ -5,3 +5,4 @@ config/aliases-internal
 config/state.yml
 config/github_pull_requests.json
 config/state.yml.lock
+config/fish/fish_variables
