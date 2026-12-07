@@ -50,9 +50,6 @@ export OLLAMA_MAX_LOADED_MODELS=2
 export OLLAMA_ORIGINS=moz-extension://*,chrome-extension://*,safari-web-extension://*
 export OLLAMA_HOST=0.0.0.0
 
-# bun completions
-[[ -s "$HOME/.bun/_bun" ]] && source "$HOME/.bun/_bun"
-
 # rex
 if [ -n "$REX_BIN_DIR" ]; then
   export PATH="$REX_BIN_DIR:$PATH"
