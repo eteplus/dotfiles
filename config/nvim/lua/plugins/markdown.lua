@@ -65,6 +65,12 @@ return {
         -- Night's terminal-black, so a type list stops reading as a wall of
         -- blue blocks.
         highlight_inline = "RenderMarkdownCode",
+        width = "block",
+        right_pad = 2,
+        border = "thin",
+      },
+      checkbox = {
+        enabled = true,
       },
       -- Tokyo Night draws table borders in its red/orange accents, so every
       -- table looks like a diagnostic. Keep the grid muted instead.
