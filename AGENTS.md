@@ -29,7 +29,6 @@ Setup scripts create symlinks from this repo into the system:
 - `config/p10k.zsh` -> `~/.p10k.zsh`
 - `config/nvim/` -> `~/.config/nvim/`
 - `config/ghostty/` -> `~/.config/ghostty/`
-- `.tmux.conf` must be manually copied/linked to `~/.tmux.conf`
 
 ### Shell Configuration (`config/zshrc`)
 
@@ -45,7 +44,7 @@ Based on **LazyVim** starter template. Extras enabled: biome formatting, JSON, M
 
 ### Sensitive Files
 
-`config/aliases-work` and `config/tokens` are gitignored — never commit these.
+`config/aliases-internal`, `config/tokens` and `config/env` are gitignored — never commit these.
 
 ## Conventions
 
