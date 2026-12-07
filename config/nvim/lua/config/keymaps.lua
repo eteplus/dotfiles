@@ -9,8 +9,9 @@ if vim.g.vscode then
   -- keymap.set({ "n", "v", "x" }, "<space>", [[<cmd>call VSCodeNotify('whichkey.show')<cr>]], { silent = true })
   keymap.set("n", "u", [[<cmd>call VSCodeNotify('undo')<cr>]], { silent = true })
   keymap.set("n", "<Esc>", "<Esc>:noh<CR>", { noremap = true, silent = true })
-  keymap.set("n", "<leader>fr", [[<cmd>call VSCodeNotify('copyRelativeFilePath')<cr>]], { silent = true })
-  keymap.set("n", "<leader>fa", [[<cmd>call VSCodeNotify('copyFilePath')<cr>]], { silent = true })
+  -- <leader>fr/fa/fn below are set unconditionally and win in VSCode mode
+  -- too: they copy via the system clipboard register, same end result as
+  -- VSCodeNotify('copyRelativeFilePath'/'copyFilePath').
 end
 
 -- Copy file paths to the system clipboard
