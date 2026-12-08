@@ -28,18 +28,36 @@ return {
   },
 
   -- Disable smooth scroll & UI animations for instant, snappy response,
-  -- sync ignore patterns to Snacks Picker, and release `<leader>gd`/`<leader>gD`
-  -- so `diffview.nvim` owns those keymaps.
+  -- sync ignore patterns to Snacks Picker, configure 100-col Zen reading mode
+  -- for long Agent docs, and release `<leader>gd`/`<leader>gD` to `diffview.nvim`.
   {
     "folke/snacks.nvim",
     optional = true,
     keys = {
       { "<leader>gd", false },
       { "<leader>gD", false },
+      {
+        "<leader>uz",
+        function()
+          Snacks.zen()
+        end,
+        desc = "Toggle Zen Reading Mode (100 cols)",
+      },
     },
     opts = {
       animate = { enabled = false },
       scroll = { enabled = false },
+      zen = {
+        toggles = {
+          dim = false,
+          git_signs = false,
+          diagnostics = false,
+        },
+        win = {
+          width = 100,
+          backdrop = { transparent = false },
+        },
+      },
       picker = {
         hidden = true,
         exclude = {

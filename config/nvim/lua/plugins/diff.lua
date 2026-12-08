@@ -1,33 +1,11 @@
 -- Dedicated Git Diff & Code Review workflow
--- `diffview.nvim` is strictly lazy-loaded on command/keys (0ms startup cost).
-
-local function open_branch_diff()
-  local default_branch = vim.fn.systemlist("git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null")[1]
-  if default_branch and default_branch ~= "" then
-    vim.cmd("DiffviewOpen " .. default_branch .. "...HEAD")
-    return
-  end
-  for _, candidate in ipairs({ "main", "master" }) do
-    vim.fn.system({ "git", "rev-parse", "--verify", candidate })
-    if vim.v.shell_error == 0 then
-      vim.cmd("DiffviewOpen " .. candidate .. "...HEAD")
-      return
-    end
-  end
-  vim.cmd("DiffviewOpen HEAD~1")
-end
-
+-- `diffview.nvim` is strictly lazy-loaded on command (0ms startup cost).
+-- Keymaps (`<leader>gd`, `<leader>gD`, etc.) are registered in `lua/config/keymaps.lua`
+-- on `VeryLazy` so plugin load order or lazy key stubs cannot drop them.
 return {
   {
     "sindrets/diffview.nvim",
     cmd = { "DiffviewOpen", "DiffviewClose", "DiffviewFileHistory", "DiffviewRefresh" },
-    keys = {
-      { "<leader>gd", "<cmd>DiffviewOpen<cr>", desc = "Diffview: Working Tree" },
-      { "<leader>gD", open_branch_diff, desc = "Diffview: Branch vs Main" },
-      { "<leader>gh", "<cmd>DiffviewFileHistory %<cr>", desc = "Diffview: Current File History" },
-      { "<leader>gH", "<cmd>DiffviewFileHistory<cr>", desc = "Diffview: Repo History" },
-      { "<leader>gq", "<cmd>DiffviewClose<cr>", desc = "Diffview: Close" },
-    },
     init = function()
       -- Never start LSP servers for Diffview's virtual `diffview://` buffers or
       -- buffers currently shown in a diff window: eliminates LSP init errors and
