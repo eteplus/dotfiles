@@ -15,6 +15,64 @@ local function toggle_ignore_whitespace()
   vim.cmd("diffupdate")
 end
 
+-- Enhance `X` in Diffview's file panel:
+-- - On a single file: run Diffview's native `restore_entry`.
+-- - On a directory node: prompt for confirmation, then restore the whole directory.
+local function restore_entry_or_dir()
+  local ok_lib, lib = pcall(require, "diffview.lib")
+  local ok_act, actions = pcall(require, "diffview.actions")
+  if not (ok_lib and ok_act) then
+    return
+  end
+
+  local view = lib.get_current_view()
+  local panel = view and view.panel
+  local item = panel and panel.get_item_at_cursor and panel:get_item_at_cursor()
+
+  -- Single file (or unknown node): fall back to native Diffview behavior
+  if not (item and type(item.collapsed) == "boolean" and item.path and item.path ~= "") then
+    actions.restore_entry()
+    return
+  end
+
+  local toplevel = view.adapter and view.adapter.ctx and view.adapter.ctx.toplevel
+  if not toplevel or toplevel == "" then
+    vim.notify("Unable to resolve Git repository root", vim.log.levels.ERROR, { title = "Diffview" })
+    return
+  end
+
+  local dir_path = item.path
+  local choice = vim.fn.confirm(
+    ("Restore all changes under directory '%s'?"):format(dir_path),
+    "&Tracked only\n&All (incl. untracked)\n&Cancel",
+    3
+  )
+  if choice == 0 or choice == 3 then
+    return
+  end
+
+  local res = vim.system({ "git", "-C", toplevel, "restore", "--staged", "--worktree", "--", dir_path }):wait()
+  if res.code ~= 0 and choice == 1 then
+    vim.notify(res.stderr ~= "" and res.stderr or "git restore failed", vim.log.levels.ERROR, { title = "Diffview" })
+    return
+  end
+
+  if choice == 2 then
+    local clean = vim.system({ "git", "-C", toplevel, "clean", "-fd", "--", dir_path }):wait()
+    if clean.code ~= 0 then
+      vim.notify(
+        clean.stderr ~= "" and clean.stderr or "git clean failed",
+        vim.log.levels.ERROR,
+        { title = "Diffview" }
+      )
+      return
+    end
+  end
+
+  vim.cmd("DiffviewRefresh")
+  vim.notify(("Restored directory: %s"):format(dir_path), vim.log.levels.INFO, { title = "Diffview" })
+end
+
 return {
   {
     "sindrets/diffview.nvim",
@@ -195,6 +253,7 @@ return {
         file_panel = {
           { "n", "q", "<cmd>DiffviewClose<cr>", { desc = "Close Diffview" } },
           { "n", "<leader>gi", toggle_ignore_whitespace, { desc = "Diffview: Toggle Ignore Whitespace" } },
+          { "n", "X", restore_entry_or_dir, { desc = "Restore entry or directory" } },
         },
         file_history_panel = {
           { "n", "q", "<cmd>DiffviewClose<cr>", { desc = "Close Diffview" } },
