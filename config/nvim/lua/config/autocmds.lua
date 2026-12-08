@@ -6,11 +6,12 @@ vim.api.nvim_del_augroup_by_name("lazyvim_wrap_spell")
 vim.api.nvim_create_autocmd("FileType", {
   group = vim.api.nvim_create_augroup("lazyvim_user_markdown", { clear = true }),
   pattern = { "gitcommit", "markdown", "markdown.mdx" },
-  callback = function()
+  callback = function(ev)
     vim.opt_local.wrap = true
     vim.opt_local.linebreak = true
     vim.opt_local.breakindent = true
-    vim.opt_local.conceallevel = 2
+    local is_diff = vim.wo.diff or vim.api.nvim_buf_get_name(ev.buf):match("^diffview://") ~= nil
+    vim.opt_local.conceallevel = is_diff and 0 or 2
     vim.opt_local.spell = false
     -- Snacks indent draws a bright scope bar at column 0 in markdown, which
     -- reads as a stray artifact in the rendered view.

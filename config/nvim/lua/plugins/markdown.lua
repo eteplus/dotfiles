@@ -51,6 +51,15 @@ return {
   {
     "MeanderingProgrammer/render-markdown.nvim",
     opts = {
+      -- Never render/conceal Markdown inside Diffview or diff-mode panes so
+      -- raw links, backticks, and syntax stay 100% visible on both sides.
+      ignore = function(buf)
+        if vim.api.nvim_buf_get_name(buf):match("^diffview://") then
+          return true
+        end
+        local win = vim.fn.bufwinid(buf)
+        return win ~= -1 and vim.wo[win].diff
+      end,
       heading = {
         icons = { " " },
         position = "right",

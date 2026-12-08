@@ -83,6 +83,11 @@ return {
           vim.wo[winid].cursorline = true
           vim.wo[winid].cursorlineopt = "number"
           vim.wo[winid].conceallevel = 0
+          vim.schedule(function()
+            if vim.api.nvim_win_is_valid(winid) and vim.wo[winid].diff then
+              vim.wo[winid].conceallevel = 0
+            end
+          end)
 
           -- Left pane ("a") = Red (Old/Removed), Right pane ("b") = Green (New/Added)
           if ctx and ctx.symbol == "a" then
@@ -150,8 +155,15 @@ return {
           vim.keymap.set("n", "<C-p>", jump_hunk("[c", "prev"), { buffer = bufnr, silent = true, desc = "Prev Diff Hunk" })
         end,
         view_enter = function()
+          -- Disable render-markdown while inside the Diffview tab so already-open
+          -- Markdown buffers on the right pane stay raw and unconcealed.
+          local ok_rm, rm = pcall(require, "render-markdown")
+          if ok_rm then
+            rm.disable()
+          end
           for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
             if vim.wo[win].diff then
+              vim.wo[win].conceallevel = 0
               local bufnr = vim.api.nvim_win_get_buf(win)
               if vim.diagnostic.is_enabled({ bufnr = bufnr }) then
                 vim.b[bufnr].diffview_diag_muted = true
@@ -161,6 +173,10 @@ return {
           end
         end,
         view_leave = function()
+          local ok_rm, rm = pcall(require, "render-markdown")
+          if ok_rm then
+            rm.enable()
+          end
           for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
             if vim.api.nvim_buf_is_valid(bufnr) and vim.b[bufnr].diffview_diag_muted then
               vim.b[bufnr].diffview_diag_muted = nil
