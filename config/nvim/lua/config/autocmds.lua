@@ -36,21 +36,35 @@ vim.api.nvim_create_autocmd("FileChangedShellPost", {
   end,
 })
 
--- High-contrast Diff highlights (makes added / deleted / inline changed tokens pop)
+-- High-contrast VS Code-style Diff highlights:
+-- Left pane (Old/Index) = soft red line + bright red changed words
+-- Right pane (New/Working Tree) = soft green line + bright green changed words
 local function apply_diff_highlights()
   local hl = vim.api.nvim_set_hl
-  hl(0, "DiffAdd", { bg = "#1d3b2d" })
-  hl(0, "DiffDelete", { bg = "#3f1f27", fg = "#7a3b47" })
+
+  -- Fallback built-in diff groups (`nvim -d`, etc.)
+  hl(0, "DiffAdd", { bg = "#1b3629" })
+  hl(0, "DiffDelete", { bg = "#351d24", fg = "#7a3b47" })
   hl(0, "DiffChange", { bg = "#242c44" })
   hl(0, "DiffText", { bg = "#3f5f94", bold = true })
 
-  -- Diffview enhanced highlights (left = deletions, right = additions)
-  hl(0, "DiffviewDiffAdd", { bg = "#1d3b2d" })
-  hl(0, "DiffviewDiffDelete", { bg = "#3f1f27", fg = "#7a3b47" })
-  hl(0, "DiffviewDiffAddAsDelete", { bg = "#3f1f27" })
-  hl(0, "DiffviewDiffDeleteDim", { fg = "#3b4261" })
+  -- VS Code-style per-side Diffview groups (wired via `winhighlight` in diff.lua)
+  hl(0, "DiffviewLeftChange", { bg = "#351d24" })
+  hl(0, "DiffviewLeftText", { bg = "#6e2b38", bold = true })
+  hl(0, "DiffviewRightAdd", { bg = "#1b3629" })
+  hl(0, "DiffviewRightChange", { bg = "#1b3629" })
+  hl(0, "DiffviewRightText", { bg = "#2b6e4d", bold = true })
+
+  -- Subtle diagonal filler for missing lines on the opposite side
+  hl(0, "DiffviewDiffAdd", { bg = "#1b3629" })
+  hl(0, "DiffviewDiffDelete", { bg = "#351d24", fg = "#7a3b47" })
+  hl(0, "DiffviewDiffAddAsDelete", { bg = "#351d24" })
+  hl(0, "DiffviewDiffDeleteDim", { bg = "#1b1e2d", fg = "#3b4261" })
   hl(0, "DiffviewDiffChange", { bg = "#242c44" })
   hl(0, "DiffviewDiffText", { bg = "#3f5f94", bold = true })
+
+  -- Crisp pane separator between file panel, left diff, and right diff
+  hl(0, "WinSeparator", { fg = "#3b4261" })
 end
 
 vim.api.nvim_create_autocmd("ColorScheme", {

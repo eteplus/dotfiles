@@ -2,6 +2,19 @@
 -- `diffview.nvim` is strictly lazy-loaded on command (0ms startup cost).
 -- Keymaps (`<leader>gd`, `<leader>gD`, etc.) are registered in `lua/config/keymaps.lua`
 -- on `VeryLazy` so plugin load order or lazy key stubs cannot drop them.
+
+local function toggle_ignore_whitespace()
+  local opts = vim.opt.diffopt:get()
+  if vim.tbl_contains(opts, "iwhite") then
+    vim.opt.diffopt:remove("iwhite")
+    vim.notify("Diff: Ignore whitespace OFF", vim.log.levels.INFO, { title = "Diffview" })
+  else
+    vim.opt.diffopt:append("iwhite")
+    vim.notify("Diff: Ignore whitespace ON", vim.log.levels.INFO, { title = "Diffview" })
+  end
+  vim.cmd("diffupdate")
+end
+
 return {
   {
     "sindrets/diffview.nvim",
@@ -52,11 +65,89 @@ return {
         diff_buf_read = function(bufnr)
           -- Disable noisy/heavy decorations inside Diff panes for snappy scrolling
           vim.b[bufnr].snacks_indent = false
-          vim.opt_local.foldenable = false
           if vim.diagnostic.is_enabled({ bufnr = bufnr }) then
             vim.b[bufnr].diffview_diag_muted = true
             vim.diagnostic.enable(false, { bufnr = bufnr })
           end
+        end,
+        diff_buf_win_enter = function(bufnr, winid, ctx)
+          -- VS Code-like clean Diff window ergonomics
+          local is_markdown = vim.bo[bufnr].filetype == "markdown" or vim.bo[bufnr].filetype == "markdown.mdx"
+          vim.wo[winid].wrap = is_markdown
+          vim.wo[winid].number = true
+          vim.wo[winid].relativenumber = false
+          vim.wo[winid].signcolumn = "no"
+          vim.wo[winid].statuscolumn = ""
+          vim.wo[winid].foldenable = false
+          -- Highlight only the current line number (clean gutter marker, no horizontal line over diff colors)
+          vim.wo[winid].cursorline = true
+          vim.wo[winid].cursorlineopt = "number"
+          vim.wo[winid].conceallevel = 0
+
+          -- Left pane ("a") = Red (Old/Removed), Right pane ("b") = Green (New/Added)
+          if ctx and ctx.symbol == "a" then
+            vim.wo[winid].winhighlight = table.concat({
+              "DiffAdd:DiffviewLeftChange",
+              "DiffChange:DiffviewLeftChange",
+              "DiffText:DiffviewLeftText",
+              "DiffDelete:DiffviewDiffDeleteDim",
+            }, ",")
+          elseif ctx and ctx.symbol == "b" then
+            vim.wo[winid].winhighlight = table.concat({
+              "DiffAdd:DiffviewRightAdd",
+              "DiffChange:DiffviewRightChange",
+              "DiffText:DiffviewRightText",
+              "DiffDelete:DiffviewDiffDeleteDim",
+            }, ",")
+          end
+
+          -- Override LazyVim's Treesitter `]c`/`[c` (class jump) inside Diff panes
+          -- and bind ergonomic `<C-n>`/`<C-p>` with a high-contrast 350ms amber pulse + boundary hint.
+          local pulse_ns = vim.api.nvim_create_namespace("diffview_hunk_pulse")
+          vim.api.nvim_set_hl(0, "DiffviewHunkPulse", { bg = "#6b4f1d", fg = "#fff4d6", bold = true })
+          local function flash_current_line()
+            local cur_buf = vim.api.nvim_get_current_buf()
+            local row = vim.api.nvim_win_get_cursor(0)[1] - 1
+            vim.api.nvim_buf_clear_namespace(cur_buf, pulse_ns, 0, -1)
+            vim.api.nvim_buf_set_extmark(cur_buf, pulse_ns, row, 0, {
+              end_row = row + 1,
+              hl_group = "DiffviewHunkPulse",
+              hl_eol = true,
+              priority = 5000,
+            })
+            vim.defer_fn(function()
+              if vim.api.nvim_buf_is_valid(cur_buf) then
+                vim.api.nvim_buf_clear_namespace(cur_buf, pulse_ns, 0, -1)
+              end
+            end, 350)
+          end
+
+          local function jump_hunk(diff_cmd, gs_dir)
+            return function()
+              if vim.wo.diff then
+                local before = vim.api.nvim_win_get_cursor(0)[1]
+                pcall(vim.cmd, "normal! " .. diff_cmd .. "zz")
+                local after = vim.api.nvim_win_get_cursor(0)[1]
+                flash_current_line()
+                if after == before then
+                  local msg = gs_dir == "next" and "已到本文件最后一处改动（按 Tab 看下一个文件）"
+                    or "已到本文件第一处改动（按 Shift-Tab 看上一个文件）"
+                  vim.notify(msg, vim.log.levels.INFO, { title = "Diffview" })
+                end
+              else
+                local ok, gs = pcall(require, "gitsigns")
+                if ok then
+                  gs.nav_hunk(gs_dir)
+                end
+              end
+            end
+          end
+          vim.keymap.set("n", "]c", jump_hunk("]c", "next"), { buffer = bufnr, silent = true, desc = "Next Diff Hunk" })
+          vim.keymap.set("n", "[c", jump_hunk("[c", "prev"), { buffer = bufnr, silent = true, desc = "Prev Diff Hunk" })
+          vim.keymap.set("n", "]h", jump_hunk("]c", "next"), { buffer = bufnr, silent = true, desc = "Next Diff Hunk" })
+          vim.keymap.set("n", "[h", jump_hunk("[c", "prev"), { buffer = bufnr, silent = true, desc = "Prev Diff Hunk" })
+          vim.keymap.set("n", "<C-n>", jump_hunk("]c", "next"), { buffer = bufnr, silent = true, desc = "Next Diff Hunk" })
+          vim.keymap.set("n", "<C-p>", jump_hunk("[c", "prev"), { buffer = bufnr, silent = true, desc = "Prev Diff Hunk" })
         end,
         view_enter = function()
           for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
@@ -83,9 +174,11 @@ return {
       keymaps = {
         view = {
           { "n", "q", "<cmd>DiffviewClose<cr>", { desc = "Close Diffview" } },
+          { "n", "<leader>gi", toggle_ignore_whitespace, { desc = "Diffview: Toggle Ignore Whitespace" } },
         },
         file_panel = {
           { "n", "q", "<cmd>DiffviewClose<cr>", { desc = "Close Diffview" } },
+          { "n", "<leader>gi", toggle_ignore_whitespace, { desc = "Diffview: Toggle Ignore Whitespace" } },
         },
         file_history_panel = {
           { "n", "q", "<cmd>DiffviewClose<cr>", { desc = "Close Diffview" } },

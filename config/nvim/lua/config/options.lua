@@ -14,8 +14,8 @@ vim.opt.updatetime = 500
 vim.opt.linebreak = true
 vim.opt.breakindent = true
 
--- Higher-precision diffs for diffview.nvim and `nvim -d`
-vim.opt.diffopt:append({ "linematch:60", "algorithm:histogram", "indent-heuristic" })
+-- Higher-precision diffs for diffview.nvim and `nvim -d` (ignore whitespace count changes by default)
+vim.opt.diffopt:append({ "linematch:60", "algorithm:histogram", "indent-heuristic", "iwhite" })
 vim.opt.fillchars:append({ diff = "╱" })
 
 -- Switch back to English input method asynchronously on leaving insert/cmdline mode
